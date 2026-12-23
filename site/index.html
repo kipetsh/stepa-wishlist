@@ -36,14 +36,38 @@ section:has(ol:empty)::before{content:"";position:absolute;inset:19px 6% 19px 11
 #empty:not([hidden]){display:flex;align-items:center;min-height:var(--line)}
 #add{margin-top:0;min-height:var(--line,44px)}
 #owner{position:absolute;left:12px;top:10px;font-size:20px}
+#owner{font:16px Georgia;color:#fff7e4;text-shadow:0 1px 4px #102343}
+#publish{color:#963e32}
+#guide{font:16px/1.45 Georgia}
+#guide p{margin:12px 0}
+#guide a{font-size:inherit}
+#guide textarea{width:100%;min-height:76px}
+#guide h2{margin:0}
+#status{font-size:15px}
+section:has(#add:not([hidden]))::before{display:none}
 </style>
 <canvas aria-hidden="true"></canvas><button id="snow" aria-label="Падающий снег" title="Включить или выключить снег">❄</button>
+<button hidden id="owner">✎ Редактировать</button>
 <main>
 <h1>Вишлист <em>для Стёпы</em></h1>
 <section>
 <ol aria-label="Желания"></ol><div id="empty" hidden><span>Список пока пуст.</span></div>
+<button hidden id="add">＋ Добавить желание</button>
+<button hidden id="publish">Как опубликовать</button>
 <div id="status" role="status"></div>
 </section></main>
+<dialog id="edit"><form><h2>Новое желание</h2>
+<label>Желание<input id="wish" required maxlength="100"></label>
+<label>Ссылка<input id="url" required maxlength="2048" inputmode="url" placeholder="https://…"></label>
+<p id="error" role="alert"></p><footer><button type="button" id="cancel">Отмена</button><button class="red">Сохранить в черновик</button></footer></form></dialog>
+<dialog id="guide"><h2>Публикация через GitHub</h2>
+<p>Список станет доступен всем по ссылке. Не добавляй личные данные. Для публикации нужны права на репозиторий.</p>
+<textarea readonly aria-label="Список для GitHub"></textarea>
+<button class="red" id="copy">Скопировать список</button>
+<p>1. Открой <a target="_blank" rel="noreferrer" href="https://github.com/kipetsh/stepa-wishlist/settings/variables/actions">переменные GitHub</a>. В разделе Repository variables создай или измени <b>PUBLIC_LIST</b>. Вставь скопированный текст в Value и сохрани.</p>
+<p>2. Открой <a target="_blank" rel="noreferrer" href="https://github.com/kipetsh/stepa-wishlist/actions/workflows/deploy.yml">Publish wishlist</a>. Выбери Run workflow для ветки main и подтверди запуск.</p>
+<p>3. Дождись зелёной галочки и обнови страницу. Для пустого списка сохрани <b>[]</b>.</p>
+<button id="close">Закрыть</button></dialog>
 <script src="./app.js"></script></html>
 
 
