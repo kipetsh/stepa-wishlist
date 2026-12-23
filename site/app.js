@@ -26,7 +26,7 @@ $('#snow').onclick=()=>{running=!running;resize()}
 resize()
 
 
-let items=[], original='', editing=false, index=-1
+let items=[], original='', editing=true, index=-1
 const modal=$('#edit'), guide=$('#guide')
 function clean(value){
   const raw=value.trim()
@@ -43,10 +43,9 @@ function openEdit(i){
   modal.showModal()
 }
 function render(){
-  $('#owner').textContent=editing?'К просмотру':'✎ Редактировать'
   $('#add').hidden=$('#publish').hidden=!editing
   $('#empty').hidden=items.length>0
-  $('#status').textContent=editing?'Черновик в этой вкладке. Обновление страницы сбросит правки.':''
+  $('#status').textContent=editing?'Черновик. Для обновления сайта нажми «Опубликовать через GitHub».':''
   $('ol').replaceChildren()
   items.forEach(({name,url},i)=>{
     const li=document.createElement('li'), link=document.createElement('a')
@@ -69,12 +68,6 @@ function render(){
     }
     $('ol').append(li)
   })
-}
-$('#owner').onclick=()=>{
-  if(editing && original!==JSON.stringify(items) && !confirm('Сбросить черновик и вернуться к опубликованному списку?'))return
-  editing=!editing
-  items=JSON.parse(original)
-  render()
 }
 $('#add').onclick=()=>openEdit(-1)
 $('#cancel').onclick=()=>modal.close()

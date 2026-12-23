@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><base href="../"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Вишлист для Стёпы</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101d32;color:#fff6de;font:17px Georgia,serif;min-height:100svh;display:flow-root}
+canvas{position:fixed;bottom:0;left:0;width:100%;pointer-events:none}canvas{height:100%}
+
+
+main{position:relative;width:min(610px,92%);margin:clamp(54px,10vh,110px) auto 20vh}
+h1{text-align:center;font:normal clamp(29px,5vw,62px)/1.14 Georgia;letter-spacing:-.045em;margin:0 -3vw 36px}em{color:#ffda9e}
+section,dialog{background:#fffcf2;color:#233e51;border:0;box-shadow:0 16px 44px #07162955;padding:30px}
+section{--row:64px;position:relative;padding:21px 6% 28px 11%;font:23px/1.45 "Segoe Print",cursive;background:linear-gradient(90deg,transparent 9%,#dc8f8580 9%,#dc8f8580 calc(9% + 1px),transparent calc(9% + 1px)),#fffcf2;mask:radial-gradient(circle at 4% 50%,transparent 4px,black 5px) 0 0/100% 32px}
+ol{margin:0;padding:0;counter-reset:wish}
+li{display:flex;align-items:center;gap:12px;min-height:var(--row);padding:8px 0;border-bottom:1px solid #bfcfd6;counter-increment:wish}
+li:before{content:counter(wish) ".";color:#9a493f;min-width:32px;text-align:right}
+a{color:#193e63;text-decoration:underline;text-decoration-color:#7894ae;text-underline-offset:5px;text-decoration-thickness:1px;overflow-wrap:anywhere;margin-right:auto}
+a:hover,button:hover,#add{color:#a2342d}
+button,input{font:17px Georgia;color:inherit}button{border:none;cursor:pointer;background:transparent;padding:8px}
+[hidden]{display:none}#empty,#status{font:18px/1.5 Georgia}#add{margin-top:14px}li button{font:21px Arial}
+footer{display:flex;justify-content:space-between}.red{background:#a1322c;color:white;padding:12px}.red:hover{color:white;background:#80231f}
+dialog{width:min(440px,92%);border:0}dialog::backdrop{background:#041f29aa}label{display:block;margin:22px 0}input{width:100%;background:#fffcf3;border:1px solid #b9ae94;border-radius:4px;padding:13px;margin-top:7px}#snow{position:absolute;right:12px;top:10px;font-size:22px}#snow[aria-pressed=false]{opacity:.5}#error{color:#9e2620}
+@media(max-width:650px){main{margin-top:76px}h1{margin-bottom:29px;font-size:8.4vw}section{--row:54px;font:italic 19px/1.45 Georgia,serif;padding:15px 4% 21px 11%}li{gap:6px}li:before{min-width:19px}li button{padding:5px}}
+
+section::after{content:"";display:block;height:calc(var(--row) * .85);border-bottom:1px solid #bfcfd6}
+main{margin-top:clamp(60px,13svh,150px)}
+@media(max-width:650px){main{margin-top:clamp(64px,12svh,120px)}section{--row:60px}}
+@media(max-height:700px){main{margin-top:54px}section::after{display:none}}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#05132c55,transparent 45%),url(park.png) center/cover}
+@media(max-width: 768px) and (orientation:portrait){body:before{background:linear-gradient(#05132c44,transparent 44%),url(city.png) center bottom/cover no-repeat}}
+h1{text-shadow:0 2px 10px #06112b}
+
+section{min-height:clamp(210px,36svh,310px)}
+section:has(ol:empty){--line:clamp(42px,7svh,61px);min-height:calc(4 * var(--line) + 38px);padding-block:19px}
+section:has(ol:empty)::after{display:none}
+section:has(ol:empty)::before{content:"";position:absolute;inset:19px 6% 19px 11%;pointer-events:none;background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#bfcfd6 calc(var(--line) - 1px) var(--line))}
+#empty:not([hidden]){display:flex;align-items:center;min-height:var(--line)}
+#add{margin-top:0;min-height:var(--line,44px)}
+#owner{position:absolute;left:12px;top:10px;font-size:20px}
+#owner{font:16px Georgia;color:#fff7e4;text-shadow:0 1px 4px #102343}
+#publish{color:#963e32}
+#guide{font:16px/1.45 Georgia}
+#guide p{margin:12px 0}
+#guide a{font-size:inherit}
+#guide textarea{width:100%;min-height:76px}
+#guide h2{margin:0}
+#status{font-size:15px}
+section:has(#add:not([hidden]))::before{display:none}
+</style>
+<canvas aria-hidden="true"></canvas><button id="snow" aria-label="Падающий снег" title="Включить или выключить снег">❄</button>
+<a id="owner" href="./">К просмотру</a>
+<main>
+<h1>Вишлист <em>для Стёпы</em></h1>
+<section>
+<ol aria-label="Желания"></ol><div id="empty" hidden><span>Список пока пуст.</span></div>
+<button hidden id="add">＋ Добавить желание</button>
+<button hidden id="publish">Опубликовать через GitHub</button>
+<div id="status" role="status"></div>
+</section></main>
+<dialog id="edit"><form><h2>Новое желание</h2>
+<label>Желание<input id="wish" required maxlength="100"></label>
+<label>Ссылка<input id="url" required maxlength="2048" inputmode="url" placeholder="https://…"></label>
+<p id="error" role="alert"></p><footer><button type="button" id="cancel">Отмена</button><button class="red">Сохранить в черновик</button></footer></form></dialog>
+<dialog id="guide"><h2>Публикация через GitHub</h2>
+<p>Список станет доступен всем по ссылке. Не добавляй личные данные. Для публикации нужны права на репозиторий.</p>
+<textarea readonly aria-label="Список для GitHub"></textarea>
+<button class="red" id="copy">Скопировать список</button>
+<p>1. Открой <a target="_blank" rel="noreferrer" href="https://github.com/kipetsh/stepa-wishlist/settings/variables/actions">переменные GitHub</a>. В разделе Repository variables создай или измени <b>PUBLIC_LIST</b>. Вставь скопированный текст в Value и сохрани.</p>
+<p>2. Открой <a target="_blank" rel="noreferrer" href="https://github.com/kipetsh/stepa-wishlist/actions/workflows/deploy.yml">Publish wishlist</a>. Выбери Run workflow для ветки main и подтверди запуск.</p>
+<p>3. Дождись зелёной галочки и обнови страницу. Для пустого списка сохрани <b>[]</b>.</p>
+<button id="close">Закрыть</button></dialog>
+<script src="./app.js?v=editor3"></script></html>
+
+
