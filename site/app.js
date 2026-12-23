@@ -45,7 +45,7 @@ function openEdit(i){
 function render(){
   $('#add').hidden=$('#publish').hidden=!editing
   $('#empty').hidden=items.length>0
-  $('#status').textContent=editing?'Черновик. Для обновления сайта нажми «Опубликовать через GitHub».':''
+  $('#status').textContent=JSON.stringify(items)===original?'':'Изменения пока видны только тебе.'
   $('ol').replaceChildren()
   items.forEach(({name,url},i)=>{
     const li=document.createElement('li'), link=document.createElement('a')
@@ -81,24 +81,94 @@ $('#edit form').onsubmit=e=>{
   modal.close()
   render()
 }
-$('#publish').onclick=()=>{
+const statusLine=$('#status')
+const endpoint='https://api.github.com/repos/kipetsh/stepa-wishlist/actions/'
+let token='', busy=false, pending=false
+async function request(path,method='GET',data){
+  const r=await fetch(endpoint+path,{
+    method,redirect:'error',credentials:'omit',cache:'no-store',
+    headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
+    body:data?JSON.stringify(data):undefined
+  })
+  if(r.status===401||r.status===403){
+    token=''
+    throw Error('Проверь ключ и права GitHub на Variables и Actions.')
+  }
+  return r
+}
+async function readPublished(){
+  const r=await fetch('./list.json?check='+Date.now(),{cache:'no-store'})
+  if(!r.ok)throw Error('Не удалось загрузить список.')
+  return r.json()
+}
+async function publish(){
+  if(busy)return
   const value=JSON.stringify(items)
-  if(new TextEncoder().encode(value).length>48000){$('#status').textContent='Список слишком большой для GitHub. Сократи ссылки.';return}
-  $('textarea').value=value
-  $('#copy').textContent='Скопировать список'
+  if(new TextEncoder().encode(value).length>48000){statusLine.textContent='Слишком длинный список. Сократи ссылки.';return}
+  busy=true
+  const buttons=document.querySelectorAll('section button')
+  buttons.forEach(b=>b.disabled=true)
+  statusLine.textContent='Проверяю список…'
+  try{
+    const r=await request('variables/PUBLIC_LIST')
+    if(!r.ok&&r.status!==404)throw Error('Не удалось проверить версию списка.')
+    const current=r.ok?JSON.stringify(JSON.parse((await r.json()).value).map(({name,url})=>({name,url}))):'[]'
+    if(current!==original&&current!==value){
+      throw Error('Список уже изменился. Обнови страницу перед новой правкой.')
+    }
+    if(current!==value){
+      const write=await request(r.ok?'variables/PUBLIC_LIST':'variables',r.ok?'PATCH':'POST',{name:'PUBLIC_LIST',value})
+      if(!write.ok)throw Error('GitHub не сохранил изменения. Проверь права на переменные.')
+    }
+    pending=true
+    original=value
+    const run=await request('workflows/deploy.yml/dispatches','POST',{ref:'main'})
+    if(!run.ok)throw Error('Публикация не запустилась. Повтори сохранение.')
+    statusLine.textContent='Сохранено в GitHub. Жду обновления сайта…'
+    for(let i=0;i<30;i++){
+      await new Promise(resolve=>setTimeout(resolve,4000))
+      try{
+        if(JSON.stringify(await readPublished())===value){
+          pending=false
+          statusLine.textContent='Опубликовано. Список доступен по общей ссылке.'
+          return
+        }
+      }catch{}
+    }
+    statusLine.textContent='Сохранено в GitHub. Обновление сайта пока не подтверждено.'
+  }catch(err){
+    statusLine.textContent=err instanceof TypeError?'Проверь соединение и повтори сохранение.':err.message
+  }finally{
+    busy=false
+    buttons.forEach(b=>b.disabled=false)
+  }
+}
+$('#publish').onclick=()=>{
+  if(token) return publish()
+  $('#authError').textContent=''
   guide.showModal()
 }
-$('#copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText($('textarea').value);$('#copy').textContent='Скопировано'}
-  catch{$('textarea').select();$('#copy').textContent='Скопируй выделенный текст вручную'}
-}
 $('#close').onclick=()=>guide.close()
+guide.onclose=()=>$('#token').value=''
+$('#auth').onsubmit=e=>{
+  e.preventDefault()
+  const raw=$('#token').value.trim()
+  if(!/^github_pat_[a-zA-Z0-9_]+$/.test(raw)){
+    $('#authError').textContent='Нужен ключ GitHub с ограниченными правами.'
+    return
+  }
+  token=raw
+  $('#token').value=''
+  guide.close()
+  publish()
+}
+addEventListener('pagehide',()=>{token='';$('#token').value=''})
+addEventListener('beforeunload',e=>{
+  if(JSON.stringify(items)!==original&&original){e.preventDefault();e.returnValue=true}
+})
 async function loadList(){
-  const r=await fetch('./list.json',{cache:'no-store'})
-  if(!r.ok)throw Error()
-  items=await r.json()
+  items=await readPublished()
   original=JSON.stringify(items)
   render()
-  $('#owner').hidden=false
 }
-loadList().catch(()=>$('#status').textContent='Не удалось загрузить список. Обновите страницу.')
+loadList().catch(()=>statusLine.textContent='Не удалось загрузить список. Обнови страницу.')

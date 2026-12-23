@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><base href="../"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'self'; form-action 'none'; script-src 'self'; connect-src 'self' https://api.github.com; style-src 'unsafe-inline'; img-src 'self'"><base href="../"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Вишлист для Стёпы</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101d32;color:#fff6de;font:17px Georgia,serif;min-height:100svh;display:flow-root}
@@ -45,7 +45,7 @@ section:has(ol:empty)::before{content:"";position:absolute;inset:19px 6% 19px 11
 #guide h2{margin:0}
 #status{font-size:15px}
 section:has(#add:not([hidden]))::before{display:none}
-</style>
+#publish{font-weight:bold}#status{line-height:1.4;padding:6px 0}button:disabled{opacity:.6;cursor:wait}</style>
 <canvas aria-hidden="true"></canvas><button id="snow" aria-label="Падающий снег" title="Включить или выключить снег">❄</button>
 <a id="owner" href="./">К просмотру</a>
 <main>
@@ -53,21 +53,18 @@ section:has(#add:not([hidden]))::before{display:none}
 <section>
 <ol aria-label="Желания"></ol><div id="empty" hidden><span>Список пока пуст.</span></div>
 <button hidden id="add">＋ Добавить желание</button>
-<button hidden id="publish">Опубликовать через GitHub</button>
+<button hidden id="publish">Сохранить на сайте</button>
 <div id="status" role="status"></div>
 </section></main>
 <dialog id="edit"><form><h2>Новое желание</h2>
 <label>Желание<input id="wish" required maxlength="100"></label>
 <label>Ссылка<input id="url" required maxlength="2048" inputmode="url" placeholder="https://…"></label>
-<p id="error" role="alert"></p><footer><button type="button" id="cancel">Отмена</button><button class="red">Сохранить в черновик</button></footer></form></dialog>
-<dialog id="guide"><h2>Публикация через GitHub</h2>
-<p>Список станет доступен всем по ссылке. Не добавляй личные данные. Для публикации нужны права на репозиторий.</p>
-<textarea readonly aria-label="Список для GitHub"></textarea>
-<button class="red" id="copy">Скопировать список</button>
-<p>1. Открой <a target="_blank" rel="noreferrer" href="https://github.com/kipetsh/stepa-wishlist/settings/variables/actions">переменные GitHub</a>. В разделе Repository variables создай или измени <b>PUBLIC_LIST</b>. Вставь скопированный текст в Value и сохрани.</p>
-<p>2. Открой <a target="_blank" rel="noreferrer" href="https://github.com/kipetsh/stepa-wishlist/actions/workflows/deploy.yml">Publish wishlist</a>. Выбери Run workflow для ветки main и подтверди запуск.</p>
-<p>3. Дождись зелёной галочки и обнови страницу. Для пустого списка сохрани <b>[]</b>.</p>
-<button id="close">Закрыть</button></dialog>
-<script src="./app.js?v=editor3"></script></html>
-
-
+<p id="error" role="alert"></p><footer><button type="button" id="cancel">Отмена</button><button class="red">Готово</button></footer></form></dialog>
+<dialog id="guide"><form id="auth" autocomplete="off">
+<h2>Вход владельца</h2>
+<p>Ключ GitHub используется только в этой вкладке для обновления списка и запуска публикации. Список будет виден всем.</p>
+<label>Ключ издателя<input type="password" id="token" autocomplete="off" required spellcheck="false"></label>
+<p role="alert" id="authError"></p>
+<footer><button type="button" id="close">Отмена</button><button class="red">Сохранить</button></footer>
+</form></dialog>
+<script src="./app.js?v=publish5"></script></html>
