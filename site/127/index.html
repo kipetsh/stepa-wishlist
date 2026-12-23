@@ -55,16 +55,21 @@ section:has(#add:not([hidden]))::before{display:none}
 <button hidden id="add">＋ Добавить желание</button>
 <button hidden id="publish">Сохранить на сайте</button>
 <div id="status" role="status"></div>
-</section></main>
+</section><button hidden id="forget">Забыть ключ на этом устройстве</button></main>
 <dialog id="edit"><form><h2>Новое желание</h2>
 <label>Желание<input id="wish" required maxlength="100"></label>
 <label>Ссылка<input id="url" required maxlength="2048" inputmode="url" placeholder="https://…"></label>
 <p id="error" role="alert"></p><footer><button type="button" id="cancel">Отмена</button><button class="red">Готово</button></footer></form></dialog>
+<dialog id="lock"><form autocomplete="off"><h2>Вход в редактор</h2>
+<label>Код<input id="pin" type="password" inputmode="numeric" required autocomplete="off" autofocus></label>
+<p role="alert" id="pinError"></p><footer><a href="./">К просмотру</a><button class="red">Войти</button></footer></form></dialog>
 <dialog id="guide"><form id="auth" autocomplete="off">
 <h2>Вход владельца</h2>
-<p>Ключ GitHub используется только в этой вкладке для обновления списка и запуска публикации. Список будет виден всем.</p>
+<p>Для публикации нужен ключ GitHub. Список будет виден всем.</p>
 <label>Ключ издателя<input type="password" id="token" autocomplete="off" required spellcheck="false"></label>
+<label><input style="width:auto" type="checkbox" id="remember"> Запомнить ключ в этом браузере</label>
+<small>Только на личном устройстве. Код легко угадать. Любой, кто знает код и имеет доступ к браузеру, сможет публиковать изменения.</small>
 <p role="alert" id="authError"></p>
 <footer><button type="button" id="close">Отмена</button><button class="red">Сохранить</button></footer>
 </form></dialog>
-<script src="./app.js?v=publish5"></script></html>
+<script src="./app.js?v=pin6"></script></html>

@@ -83,7 +83,7 @@ $('#edit form').onsubmit=e=>{
 }
 const statusLine=$('#status')
 const endpoint='https://api.github.com/repos/kipetsh/stepa-wishlist/actions/'
-let token='', busy=false, pending=false
+let token='', localKey, busy=false, pending=false
 async function request(path,method='GET',data){
   const r=await fetch(endpoint+path,{
     method,redirect:'error',credentials:'omit',cache:'no-store',
@@ -91,6 +91,7 @@ async function request(path,method='GET',data){
     body:data?JSON.stringify(data):undefined
   })
   if(r.status===401||r.status===403){
+    if(r.status===401)forget()
     token=''
     throw Error('Проверь ключ и права GitHub на Variables и Actions.')
   }
@@ -150,19 +151,31 @@ $('#publish').onclick=()=>{
 }
 $('#close').onclick=()=>guide.close()
 guide.onclose=()=>$('#token').value=''
-$('#auth').onsubmit=e=>{
+$('#auth').onsubmit=async e=>{
   e.preventDefault()
   const raw=$('#token').value.trim()
   if(!/^github_pat_[a-zA-Z0-9_]+$/.test(raw)){
     $('#authError').textContent='Нужен ключ GitHub с ограниченными правами.'
     return
   }
+  if($('#remember').checked){
+    try{
+      const iv=crypto.getRandomValues(new Uint8Array(12))
+      const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},localKey,encode(raw))
+      localStorage.setItem(slot,JSON.stringify({iv:[...iv],data:[...new Uint8Array(encrypted)]}))
+      $('#forget').hidden=false
+    }catch{
+      $('#authError').textContent='Не удалось запомнить ключ. Сними галочку для входа на один раз.'
+      return
+    }
+  }
   token=raw
   $('#token').value=''
   guide.close()
   publish()
 }
-addEventListener('pagehide',()=>{token='';$('#token').value=''})
+addEventListener('pagehide',()=>{token='';localKey=null;$('#token').value='';$('#pin').value=''})
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 addEventListener('beforeunload',e=>{
   if(JSON.stringify(items)!==original&&original){e.preventDefault();e.returnValue=true}
 })
@@ -171,4 +184,39 @@ async function loadList(){
   original=JSON.stringify(items)
   render()
 }
-loadList().catch(()=>statusLine.textContent='Не удалось загрузить список. Обнови страницу.')
+
+const slot='stepa-wishlist:publisher:v1'
+const encode=s=>new TextEncoder().encode(s)
+const lock=$('#lock')
+function forget(){
+  token=''
+  try{localStorage.removeItem(slot)}catch{}
+  $('#forget').hidden=true
+}
+$('#forget').onclick=forget
+lock.oncancel=e=>{e.preventDefault();location.href='./'}
+lock.showModal()
+$('#lock form').onsubmit=async e=>{
+  e.preventDefault()
+  const input=$('#pin'), pin=input.value
+  input.value=''
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',encode(pin)))
+  if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!=='922c7954216ccfe7a61def609305ce1dc7c67e225f873f256d30d7a8ee4f404c'){
+    $('#pinError').textContent='Неверный код'
+    input.focus()
+    return
+  }
+  $('#pinError').textContent='Открываю…'
+  const material=await crypto.subtle.importKey('raw',encode(pin),'PBKDF2',false,['deriveKey'])
+  localKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:encode(slot+location.origin),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+  try{
+    const saved=JSON.parse(localStorage.getItem(slot))
+    if(saved){
+      const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(saved.iv)},localKey,new Uint8Array(saved.data))
+      token=new TextDecoder().decode(bytes)
+      $('#forget').hidden=false
+    }
+  }catch{forget()}
+  lock.close()
+  loadList().catch(()=>statusLine.textContent='Не удалось загрузить список. Обнови страницу.')
+}
